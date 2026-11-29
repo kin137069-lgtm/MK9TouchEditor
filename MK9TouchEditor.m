@@ -66,7 +66,7 @@ static BOOL      gEditMode        = NO;
 static NSInteger gSelectedControl = MK9ControlNone; // 4..13, 100 = stick
 static BOOL      gDragging        = NO;
 static UITouch  *gDragTouch       = nil;
-static CGPoint   gDragStartPoint  = CGPointZero;
+static CGPoint   gDragStartPoint  = {0, 0}; // (CGPointZero is not a compile-time constant)
 static CGFloat   gDragStartDX     = 0;
 static CGFloat   gDragStartDY     = 0;
 
