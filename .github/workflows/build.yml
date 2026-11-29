@@ -27,12 +27,13 @@ jobs:
             -target MK9TouchEditor \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath .derivedData \
             CODE_SIGNING_ALLOWED=NO
+          DYLIB=$(find ~/Library/Developer/Xcode/DerivedData -name MK9TouchEditor.dylib -path '*Release-iphoneos*' | head -1)
+          echo "DYLIB=$DYLIB" >> "$GITHUB_ENV"
+          test -n "$DYLIB"
 
       - name: Verify dylib
         run: |
-          DYLIB=.derivedData/Build/Products/Release-iphoneos/MK9TouchEditor.dylib
           ls -la "$DYLIB"
           file "$DYLIB"
           lipo -info "$DYLIB"
@@ -43,5 +44,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MK9TouchEditor
-          path: .derivedData/Build/Products/Release-iphoneos/MK9TouchEditor.dylib
+          path: ${{ env.DYLIB }}
           if-no-files-found: error
