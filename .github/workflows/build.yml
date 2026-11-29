@@ -1,0 +1,47 @@
+name: Build MK9TouchEditor
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 16
+        run: |
+          ls /Applications/ | grep -i xcode || true
+          XCODE=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then
+            echo "Using $XCODE"
+            sudo xcode-select -s "$XCODE"
+          fi
+          xcodebuild -version
+
+      - name: Build dylib (unsigned)
+        run: |
+          xcodebuild -project MK9TouchEditor.xcodeproj \
+            -target MK9TouchEditor \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath .derivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Verify dylib
+        run: |
+          DYLIB=.derivedData/Build/Products/Release-iphoneos/MK9TouchEditor.dylib
+          ls -la "$DYLIB"
+          file "$DYLIB"
+          lipo -info "$DYLIB"
+          otool -L "$DYLIB"
+          otool -l "$DYLIB" | grep -A2 LC_ID_DYLIB || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MK9TouchEditor
+          path: .derivedData/Build/Products/Release-iphoneos/MK9TouchEditor.dylib
+          if-no-files-found: error
