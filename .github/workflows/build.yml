@@ -29,7 +29,9 @@ jobs:
             -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO
           # The project builds into ./build/ (not the default DerivedData).
-          DYLIB=$(find . -name MK9TouchEditor.dylib -path '*Release-iphoneos*' | head -1)
+          # Exclude the .dSYM bundle: its DWARF file is also named
+          # MK9TouchEditor.dylib and must not be picked up.
+          DYLIB=$(find . -name MK9TouchEditor.dylib -path '*Release-iphoneos*' -not -path '*.dSYM*' | head -1)
           echo "DYLIB=$DYLIB" >> "$GITHUB_ENV"
           test -n "$DYLIB"
 
@@ -37,6 +39,8 @@ jobs:
         run: |
           ls -la "$DYLIB"
           file "$DYLIB"
+          # Must be a real dynamic library, not the dSYM companion.
+          file "$DYLIB" | grep -q "dynamically linked shared library"
           lipo -info "$DYLIB"
           otool -L "$DYLIB"
           otool -l "$DYLIB" | grep -A2 LC_ID_DYLIB || true
