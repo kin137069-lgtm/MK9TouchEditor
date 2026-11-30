@@ -24,11 +24,27 @@ tweak, which is what this is.
   a yellow ring shows the selection. Drag it to move it. A panel at the
   top-center has a slider (0.5×–2.0×) to resize the selected control,
   plus **Reset** (this control) and **Reset all** — both restore the
-  phone-like default layout, not the stock one.
+  phone-like default layout, not the stock one. The panel also has a
+  **Fade** slider (10–100%) that fades all the controls in or out, and
+  a **Free joystick** switch: when on, the joystick appears wherever
+  your thumb lands in the lower-left instead of sitting in one fixed
+  spot.
+- **Button art (v5):** the stock letters are replaced by icon drawings
+  cropped from the user's MK-mobile layout image — a gold swirl for the
+  two hand (punch) buttons, a purple kick figure for the two leg (kick)
+  buttons, a blue fist for Block, a throwing figure for Throw, a tag for
+  Tag, a chevron for Flip Stance, pause bars for Start, and a chevron
+  drawn in code for Back. No text on the buttons. The buttons are dark
+  metal with a glow ring in each button's colour. There is no separate
+  X-Ray button: the overlay only has 10 buttons and a combined LT+RT
+  press cannot be injected from here, so X-Ray stays as stock — hold
+  Block + Flip Stance together.
 - **Persistence:** overrides are saved in `NSUserDefaults` under
   `MK9TouchEditorLayoutV1` (per control: `dx`, `dy`, `scale` in points,
   relative to the stock layout) on drag end, slider change, and Done.
-  Edit mode itself is never persisted — the game starts in normal mode.
+  The free-joystick flag (`MK9TouchEditorFreeStickV1`) and fade level
+  (`MK9TouchEditorFadeV1`) are saved when changed. Edit mode itself is
+  never persisted — the game starts in normal mode.
 - **Outside edit mode** the game behaves exactly as stock: every
   swizzled method calls the original implementation unchanged.
 
