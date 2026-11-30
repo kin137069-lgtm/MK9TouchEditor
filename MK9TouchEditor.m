@@ -83,6 +83,11 @@ static MK9TouchFn         origTouchesCancelled = NULL;
 static MK9DrawRectFn      origDrawRect        = NULL;
 static MK9VoidFn          origLayoutSubviews  = NULL;
 
+// Forward declarations: the swizzled implementations below are used by
+// the hit-test / pressed-tracking helpers defined above them.
+static MK9Layout MK9ControlLayout(id self, SEL _cmd);
+static CGRect MK9ControlFrame(id self, SEL _cmd, NSInteger index);
+
 // ---------------------------------------------------------------------------
 // Editor state
 // ---------------------------------------------------------------------------
@@ -107,7 +112,10 @@ static CGFloat   gFade            = 1.0;
 // the brighter pressed look. Keys are control indices 4..13.
 static NSMutableSet<NSNumber *> *gPressedButtons = nil;
 // UITouch -> NSNumber(control index), for touches currently on a button.
-static NSMutableDictionary<UITouch *, NSNumber *> *gTouchButton = nil;
+// NSMapTable because UITouch does not conform to NSCopying (an
+// NSDictionary key would warn). Weak keys: a touch is dropped when it
+// ends even if a cleanup path is missed.
+static NSMapTable<UITouch *, NSNumber *> *gTouchButton = nil;
 
 // Overrides: key (@"4".."13", @"stick") ->
 //            @{@"dx": NSNumber, @"dy": NSNumber, @"scale": NSNumber}
@@ -411,11 +419,11 @@ static CGPoint ClampedFloatCenter(id self, CGPoint p) {
 // ---------------------------------------------------------------------------
 static void NoteTouchDown(id self, UITouch *touch) {
     if (!gPressedButtons) gPressedButtons = [NSMutableSet set];
-    if (!gTouchButton) gTouchButton = [NSMutableDictionary dictionary];
+    if (!gTouchButton) gTouchButton = [NSMapTable weakToStrongObjectsMapTable];
     CGPoint p = [touch locationInView:(UIView *)self];
     NSInteger b = ButtonAtPoint(self, p, 0.0);
     if (b != MK9ControlNone) {
-        gTouchButton[touch] = @(b);
+        [gTouchButton setObject:@(b) forKey:touch];
         [gPressedButtons addObject:@(b)];
         [(UIView *)self setNeedsDisplay];
     }
@@ -425,17 +433,17 @@ static void NoteTouchMoved(id self, UITouch *touch) {
     if (!gTouchButton) return;
     CGPoint p = [touch locationInView:(UIView *)self];
     NSInteger b = ButtonAtPoint(self, p, 0.0);
-    NSNumber *old = gTouchButton[touch];
+    NSNumber *old = [gTouchButton objectForKey:touch];
     if (old && [old integerValue] != b) {
         [gTouchButton removeObjectForKey:touch];
         BOOL stillHeld = NO;
-        for (NSNumber *v in gTouchButton.allValues) {
+        for (NSNumber *v in [gTouchButton objectEnumerator]) {
             if ([v integerValue] == [old integerValue]) { stillHeld = YES; break; }
         }
         if (!stillHeld) [gPressedButtons removeObject:old];
     }
     if (b != MK9ControlNone) {
-        gTouchButton[touch] = @(b);
+        [gTouchButton setObject:@(b) forKey:touch];
         [gPressedButtons addObject:@(b)];
     }
     [(UIView *)self setNeedsDisplay];
@@ -443,11 +451,11 @@ static void NoteTouchMoved(id self, UITouch *touch) {
 
 static void NoteTouchUp(id self, UITouch *touch) {
     if (!gTouchButton) return;
-    NSNumber *old = gTouchButton[touch];
+    NSNumber *old = [gTouchButton objectForKey:touch];
     if (old) {
         [gTouchButton removeObjectForKey:touch];
         BOOL stillHeld = NO;
-        for (NSNumber *v in gTouchButton.allValues) {
+        for (NSNumber *v in [gTouchButton objectEnumerator]) {
             if ([v integerValue] == [old integerValue]) { stillHeld = YES; break; }
         }
         if (!stillHeld) [gPressedButtons removeObject:old];
