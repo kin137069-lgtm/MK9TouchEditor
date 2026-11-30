@@ -29,12 +29,14 @@ tweak, which is what this is.
   a **Free joystick** switch: when on, the joystick appears wherever
   your thumb lands in the lower-left instead of sitting in one fixed
   spot.
-- **Button art (v5):** the stock letters are replaced by icon drawings
-  cropped from the user's MK-mobile layout image — a gold swirl for the
-  two hand (punch) buttons, a purple kick figure for the two leg (kick)
-  buttons, a blue fist for Block, a throwing figure for Throw, a tag for
-  Tag, a chevron for Flip Stance, pause bars for Start, and a chevron
-  drawn in code for Back. No text on the buttons. The buttons are dark
+- **Button art (v6):** the stock letters are replaced by icon drawings —
+  each of the four attack buttons has its own picture (generated white
+  silhouettes): a front-facing fist for Front Punch, a side-profile fist
+  for Back Punch, a foot-forward leg for Front Kick, and a roundhouse leg
+  for Back Kick. The other buttons keep the v5 drawings cropped from the
+  user's MK-mobile layout image — a blue fist for Block, a throwing
+  figure for Throw, a tag for Tag, a chevron for Flip Stance, pause bars
+  for Start, and a chevron drawn in code for Back. No text on the buttons. The buttons are dark
   metal with a glow ring in each button's colour. There is no separate
   X-Ray button: the overlay only has 10 buttons and a combined LT+RT
   press cannot be injected from here, so X-Ray stays as stock — hold

@@ -305,8 +305,10 @@ static CGFloat EffectiveScale(NSInteger control) {
 // MK-mobile layout image — no text on the buttons. The icons are
 // white silhouettes (alpha = luminance of the source crop) embedded in
 // MK9Icons.h; they are tinted with the button's colour at load.
-//   hands (X/Y = Front/Back Punch)  gold swirl, gold
-//   legs  (A/B = Front/Back Kick)   purple kick figure, purple
+//   X Front Punch  gold front-fist icon, gold
+//   Y Back Punch   gold side-fist icon, gold
+//   A Front Kick   purple foot-forward icon, purple
+//   B Back Kick    purple roundhouse-leg icon, purple
 //   RT Block                         white fist, blue
 //   RB Throw (grab)                  throwing figure, white
 //   LB Tag                           tag, white
@@ -359,8 +361,10 @@ static UIImage *IconForControl(NSInteger control) {
     unsigned int len = 0;
     UIColor *color = ColorForControl(control);
     switch (control) {
-        case 6: case 7:  bytes = kMK9Icon_swirl;   len = kMK9Icon_swirl_len;   break;
-        case 4: case 5:  bytes = kMK9Icon_kick;    len = kMK9Icon_kick_len;    break;
+        case 6:          bytes = kMK9Icon_hand_front; len = kMK9Icon_hand_front_len; break;
+        case 7:          bytes = kMK9Icon_hand_back;  len = kMK9Icon_hand_back_len;  break;
+        case 4:          bytes = kMK9Icon_leg_front;  len = kMK9Icon_leg_front_len;  break;
+        case 5:          bytes = kMK9Icon_leg_back;   len = kMK9Icon_leg_back_len;   break;
         case 11:         bytes = kMK9Icon_fist;    len = kMK9Icon_fist_len;    break;
         case 9:          bytes = kMK9Icon_throw;   len = kMK9Icon_throw_len;   break;
         case 8:          bytes = kMK9Icon_tag;     len = kMK9Icon_tag_len;     break;
