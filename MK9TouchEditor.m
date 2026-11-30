@@ -138,6 +138,12 @@ static NSDictionary *OverrideForControl(NSInteger control) {
     return gOverrides[KeyForControl(control)];
 }
 
+// Effective values are defined below (built-in phone-like defaults);
+// forward-declared here because ScaleForControl is used above them.
+static CGFloat EffectiveDX(NSInteger control);
+static CGFloat EffectiveDY(NSInteger control);
+static CGFloat EffectiveScale(NSInteger control);
+
 static CGFloat ScaleForControl(NSInteger control) {
     return EffectiveScale(control);
 }
