@@ -13,10 +13,18 @@ tweak, which is what this is.
 
 - **Gear button** (44×44, top-left corner of the game screen) toggles
   edit mode.
+- **Default layout** (phone-like, MK Mobile style): the stock layout
+  spreads all 10 buttons across the screen like a physical
+  controller. This dylib's built-in default instead puts the joystick
+  bottom-left, the four face buttons as one big 2×2 cluster
+  bottom-right, the four shoulder buttons small in a row along the
+  top-right, and Back/Start small top-left next to the gear button.
+  This default applies whenever a control has no saved override.
 - **In edit mode:** tap a button (or the joystick base) to select it —
   a yellow ring shows the selection. Drag it to move it. A panel at the
   top-center has a slider (0.5×–2.0×) to resize the selected control,
-  plus **Reset** (this control) and **Reset all**.
+  plus **Reset** (this control) and **Reset all** — both restore the
+  phone-like default layout, not the stock one.
 - **Persistence:** overrides are saved in `NSUserDefaults` under
   `MK9TouchEditorLayoutV1` (per control: `dx`, `dy`, `scale` in points,
   relative to the stock layout) on drag end, slider change, and Done.

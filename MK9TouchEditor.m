@@ -7,10 +7,13 @@
 // lists with ptrauth-signed IMPs.
 //
 // What it does:
-//  - Swizzles -controlLayout: calls the original, then applies stored
-//    per-control offsets (dx, dy) to the layout points. The joystick
-//    moves by translating points 0-3 together; its size follows `pitch`,
-//    which the stick's scale multiplies.
+//  - Swizzles -controlLayout: calls the original, then applies the
+//    built-in phone-like default layout (MK Mobile style: stick
+//    bottom-left, face buttons as a big 2x2 cluster bottom-right,
+//    shoulders small along the top-right, Back/Start small top-left)
+//    plus any per-control overrides the user saved in the editor.
+//    A saved override always wins; Reset restores the phone-like
+//    default, not the stock controller layout.
 //  - Swizzles -controlFrame: so a button can have its own drawn size
 //    (the shared `size` field cannot express per-button sizes).
 //  - Swizzles -hitTest:withEvent: so the gear button and editor panel
@@ -136,9 +139,7 @@ static NSDictionary *OverrideForControl(NSInteger control) {
 }
 
 static CGFloat ScaleForControl(NSInteger control) {
-    NSDictionary *o = OverrideForControl(control);
-    if (!o) return 1.0;
-    return [o[@"scale"] doubleValue];
+    return EffectiveScale(control);
 }
 
 static void SetOverride(NSInteger control, CGFloat dx, CGFloat dy, CGFloat scale) {
@@ -160,6 +161,63 @@ static void RemoveOverride(NSInteger control) {
 }
 
 // ---------------------------------------------------------------------------
+// Built-in phone-like default layout (MK Mobile style)
+//
+// The stock layout spreads all 10 buttons across the screen like a
+// physical controller. The default below rearranges them the way a
+// normal phone fighting game does: joystick bottom-left, the four face
+// buttons as one big 2x2 cluster bottom-right, the four shoulder
+// buttons small in a row along the top-right, Back/Start small
+// top-left next to the gear button. Values are (dx, dy, scale) in
+// points relative to the stock layout on iPhone 11 Pro landscape
+// (896x414 pt, safe area L44/R44/T0/B21, stock size 54 pt):
+//   stick (168,287) scale 1.15; face cluster 2x2 centred ~(730,310),
+//   75 pt buttons; shoulders top-right row y=37, 43 pt; Back/Start
+//   top-left y=37, 40 pt.
+// These apply when the user has NO saved override for a control, so
+// Reset / Reset all restores this layout instead of the stock one.
+// A saved override always wins over the default.
+static BOOL MK9DefaultOverride(NSInteger control, CGFloat *dx, CGFloat *dy, CGFloat *scale) {
+    switch (control) {
+        case MK9ControlStick: *dx = 0;    *dy = 0;    *scale = 1.15; return YES;
+        case 4:  *dx = 44;   *dy = -2;   *scale = 1.39; return YES; // A, bottom-right
+        case 5:  *dx = -18;  *dy = -15;  *scale = 1.39; return YES; // B, top-right
+        case 6:  *dx = 22;   *dy = 61;   *scale = 1.39; return YES; // X, bottom-left
+        case 7:  *dx = -40;  *dy = 47;   *scale = 1.39; return YES; // Y, top-left
+        case 8:  *dx = 459;  *dy = 0;    *scale = 0.80; return YES; // LB, top-right row
+        case 9:  *dx = 0;    *dy = 0;    *scale = 0.80; return YES; // RB, top-right row
+        case 10: *dx = 459;  *dy = 0;    *scale = 0.80; return YES; // LT, top-right row
+        case 11: *dx = 0;    *dy = 0;    *scale = 0.80; return YES; // RT, top-right row
+        case 12: *dx = -353; *dy = -318; *scale = 0.75; return YES; // Back, top-left
+        case 13: *dx = -333; *dy = -318; *scale = 0.75; return YES; // Start, top-left
+        default: return NO;
+    }
+}
+
+// Effective value for a control: the saved override if one exists,
+// otherwise the built-in phone-like default.
+static CGFloat EffectiveDX(NSInteger control) {
+    NSDictionary *o = OverrideForControl(control);
+    if (o) return [o[@"dx"] doubleValue];
+    CGFloat dx, dy, scale;
+    return MK9DefaultOverride(control, &dx, &dy, &scale) ? dx : 0;
+}
+
+static CGFloat EffectiveDY(NSInteger control) {
+    NSDictionary *o = OverrideForControl(control);
+    if (o) return [o[@"dy"] doubleValue];
+    CGFloat dx, dy, scale;
+    return MK9DefaultOverride(control, &dx, &dy, &scale) ? dy : 0;
+}
+
+static CGFloat EffectiveScale(NSInteger control) {
+    NSDictionary *o = OverrideForControl(control);
+    if (o) return [o[@"scale"] doubleValue];
+    CGFloat dx, dy, scale;
+    return MK9DefaultOverride(control, &dx, &dy, &scale) ? scale : 1.0;
+}
+
+// ---------------------------------------------------------------------------
 // Swizzled implementations
 // ---------------------------------------------------------------------------
 
@@ -171,25 +229,17 @@ static MK9Layout MK9ControlLayout(id self, SEL _cmd) {
     MK9Layout layout = origControlLayout(self, _cmd);
     LoadOverrides();
     for (NSInteger i = 4; i <= 13; i++) {
-        NSDictionary *o = gOverrides[KeyForControl(i)];
-        if (o) {
-            layout.points[i].x += [o[@"dx"] floatValue];
-            layout.points[i].y += [o[@"dy"] floatValue];
-        }
+        layout.points[i].x += EffectiveDX(i);
+        layout.points[i].y += EffectiveDY(i);
     }
-    NSDictionary *stick = gOverrides[@"stick"];
-    if (stick) {
-        CGFloat dx    = [stick[@"dx"] floatValue];
-        CGFloat dy    = [stick[@"dy"] floatValue];
-        CGFloat scale = [stick[@"scale"] floatValue];
-        for (NSInteger i = 0; i <= 3; i++) {
-            layout.points[i].x += dx;
-            layout.points[i].y += dy;
-        }
-        // Joystick size follows `pitch` (base radius, knob travel and
-        // dead zone are all pitch-derived), so scaling pitch scales it.
-        if (scale > 0) layout.pitch *= scale;
+    CGFloat stickScale = EffectiveScale(MK9ControlStick);
+    for (NSInteger i = 0; i <= 3; i++) {
+        layout.points[i].x += EffectiveDX(MK9ControlStick);
+        layout.points[i].y += EffectiveDY(MK9ControlStick);
     }
+    // Joystick size follows `pitch` (base radius, knob travel and
+    // dead zone are all pitch-derived), so scaling pitch scales it.
+    if (stickScale > 0) layout.pitch *= stickScale;
     return layout;
 }
 
@@ -260,9 +310,11 @@ static void MK9TouchesBegan(id self, SEL _cmd, NSSet *touches, UIEvent *event) {
         gDragging = YES;
         gDragTouch = touch;
         gDragStartPoint = p;
-        NSDictionary *o = OverrideForControl(hit);
-        gDragStartDX = o ? [o[@"dx"] doubleValue] : 0;
-        gDragStartDY = o ? [o[@"dy"] doubleValue] : 0;
+        // Effective values (saved override or phone-like default), so
+        // dragging a control starts from where it is drawn, not from
+        // the stock position.
+        gDragStartDX = EffectiveDX(hit);
+        gDragStartDY = EffectiveDY(hit);
     } else {
         gDragging = NO;
         gDragTouch = nil;
@@ -378,9 +430,8 @@ static void MK9LayoutSubviews(id self, SEL _cmd) {
 
 - (void)sliderChanged:(UISlider *)sender {
     if (gSelectedControl == MK9ControlNone || !gOverlay) return;
-    NSDictionary *o = OverrideForControl(gSelectedControl);
-    CGFloat dx = o ? [o[@"dx"] doubleValue] : 0;
-    CGFloat dy = o ? [o[@"dy"] doubleValue] : 0;
+    CGFloat dx = EffectiveDX(gSelectedControl);
+    CGFloat dy = EffectiveDY(gSelectedControl);
     SetOverride(gSelectedControl, dx, dy, sender.value);
     SaveOverrides();
     [gOverlay setNeedsDisplay];
